@@ -1,640 +1,1132 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>نمایش ساده</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>نمایش ساده</title>
 
-    <!-- فونت حرفه‌ای Vazirmatn -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
 
-        html, body {
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background: #0d1117;
-            font-family: "Vazirmatn", system-ui, sans-serif;
-            overscroll-behavior: none;
-            -webkit-text-size-adjust: 100%;
-            -webkit-tap-highlight-color: transparent;
-        }
+html, body {
+    width:100%; height:100%; overflow:hidden;
+    background:#0d1117;
+    font-family:"Vazirmatn", system-ui, sans-serif;
+    overscroll-behavior:none;
+    -webkit-text-size-adjust:100%;
+    -webkit-tap-highlight-color:transparent;
+}
 
-        #splash {
-            position: fixed;
-            inset: 0;
-            width: 100vw;
-            height: 100vh;
-            background-image: url('https://cdn.imgurl.ir/uploads/q712771_IMG_20260910_213129_944.jpg');
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 10;
-            transition: opacity 0.45s ease;
-        }
+/* ============ SPLASH ============ */
+#splash {
+    position:fixed; inset:0; width:100vw; height:100vh;
+    background: radial-gradient(circle at 50% 38%, #16233d 0%, #0a0f18 72%);
+    z-index:40;
+    transition: opacity .5s ease;
+    overflow:hidden;
+}
+#splash.hidden { opacity:0; pointer-events:none; }
 
-        #splash.hidden {
-            opacity: 0;
-            pointer-events: none;
-        }
+#splash-bg {
+    position:absolute; inset:0;
+    background-image:url('https://cdn.imgurl.ir/uploads/q712771_IMG_20260910_213129_944.jpg');
+    background-size:cover; background-position:center; background-repeat:no-repeat;
+    opacity:0; transition:opacity .7s ease;
+    transform: scale(1.02);
+}
+#splash-bg.ready { opacity:1; }
 
-        .spinner {
-            position: fixed;
-            left: 20px;
-            bottom: 20px;
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
-            border: 3px solid rgba(255, 255, 255, 0.25);
-            border-top-color: #ffffff;
-            border-right-color: #58a6ff;
-            animation: spin 0.9s linear infinite;
-            z-index: 20;
-            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
-            backdrop-filter: blur(2px);
-        }
+.splash-progress {
+    position:absolute; left:50%; bottom:8vh;
+    transform:translateX(-50%);
+    width:min(74vw, 330px);
+}
+.bar {
+    height:6px; border-radius:99px;
+    background:rgba(255,255,255,.12);
+    overflow:hidden;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.5);
+}
+.bar > i {
+    display:block; height:100%; width:0%;
+    border-radius:99px;
+    background:linear-gradient(90deg,#3b82f6,#58a6ff,#7dd3fc,#a5f3fc);
+    box-shadow:0 0 14px rgba(88,166,255,.75);
+    transition: width .4s cubic-bezier(.22,1,.36,1);
+}
+.meta {
+    margin-top:.65rem;
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:.73rem; color:#cfe9ff; opacity:.92;
+    letter-spacing:-.2px;
+}
+#loadPct { font-variant-numeric: tabular-nums; font-weight:700; color:#7dd3fc; }
 
-        .spinner::after {
-            content: "";
-            position: absolute;
-            inset: 8px;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.08);
-        }
+/* ============ SPINNER ============ */
+.spinner {
+    position:fixed; left:20px; bottom:20px;
+    width:42px; height:42px; border-radius:50%;
+    border:3px solid rgba(255,255,255,.25);
+    border-top-color:#fff; border-right-color:#58a6ff;
+    animation: spin .9s linear infinite;
+    z-index:20; opacity:0; pointer-events:none;
+    box-shadow:0 2px 12px rgba(0,0,0,.35);
+    transition: opacity .3s ease;
+}
+.spinner.show { opacity:1; }
+@keyframes spin { to { transform: rotate(360deg); } }
 
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
+/* ============ DIALOG ============ */
+#blocked-overlay {
+    display:none; position:fixed; inset:0; z-index:50;
+    background:rgba(0,10,25,.42);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    align-items:center; justify-content:center; padding:1.2rem;
+    animation: overlayIn .3s ease;
+}
+@keyframes overlayIn { from{opacity:0} to{opacity:1} }
 
-        .spinner.hidden {
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        }
+.glass-dialog {
+    width:100%; max-width:295px;
+    background:linear-gradient(145deg, rgba(18,55,115,.62), rgba(12,35,85,.72));
+    backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);
+    border:1px solid rgba(100,180,255,.3);
+    border-radius:18px;
+    padding:1.55rem 1.3rem 1.35rem;
+    text-align:center;
+    box-shadow: 0 16px 40px rgba(0,0,0,.5),
+                0 0 0 1px rgba(255,255,255,.06) inset,
+                0 0 30px rgba(50,130,255,.15);
+    animation: dialogIn .38s cubic-bezier(.16,1,.3,1);
+}
+@keyframes dialogIn {
+    from { opacity:0; transform:scale(.9) translateY(10px); }
+    to   { opacity:1; transform:scale(1) translateY(0); }
+}
+.glass-icon {
+    width:58px; height:58px; margin:0 auto 1.1rem;
+    border-radius:50%;
+    background:rgba(30,90,180,.38);
+    border:1px solid rgba(100,180,255,.32);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 6px 18px rgba(0,40,120,.3);
+}
+.glass-icon svg { width:26px; height:26px; stroke:#7dd3fc; stroke-width:1.8; fill:none; }
+.glass-dialog h2 { font-size:1.15rem; font-weight:700; color:#e0f2fe; margin-bottom:.55rem; }
+.glass-dialog .desc { font-size:.84rem; color:#bae6fd; line-height:1.65; margin-bottom:1.4rem; font-weight:500; }
+.glass-dialog .desc span { display:block; margin-top:.25rem; font-size:.78rem; color:#7dd3fc; opacity:.85; font-weight:400; }
 
-        /* ========== دیالوگ شیشه‌ای کوچک و حرفه‌ای ========== */
-        #blocked-overlay {
-            display: none;
-            position: fixed;
-            inset: 0;
-            z-index: 50;
-            background: rgba(0, 10, 25, 0.42);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            align-items: center;
-            justify-content: center;
-            padding: 1.2rem;
-            animation: overlayIn 0.3s ease;
-        }
+#retryBtn {
+    background:linear-gradient(180deg,#facc15 0%,#eab308 48%,#ca8a04 100%);
+    color:#422006; border:none; padding:.78rem 2.1rem;
+    font-size:.95rem; font-weight:700; border-radius:11px;
+    cursor:pointer; font-family:"Vazirmatn",sans-serif;
+    position:relative;
+    box-shadow: 0 5px 0 #a16207, 0 7px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35);
+    transition: all .12s ease;
+    text-shadow:0 1px 0 rgba(255,255,255,.25);
+}
+#retryBtn:hover { transform:translateY(-2px); box-shadow:0 7px 0 #a16207,0 10px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.35); }
+#retryBtn:active { transform:translateY(3px); box-shadow:0 2px 0 #a16207,0 3px 10px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.2); }
+.glass-footer { margin-top:1.2rem; font-size:.68rem; color:rgba(147,197,253,.55); }
 
-        @keyframes overlayIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
+/* ============ ERROR ============ */
+#error {
+    display:none; position:fixed; inset:0; padding:2rem;
+    text-align:center; color:#f85149; line-height:1.8;
+    background:#0d1117; z-index:30;
+    align-items:center; justify-content:center;
+}
 
-        .glass-dialog {
-            width: 100%;
-            max-width: 295px;          /* کوچکتر */
-            background: linear-gradient(145deg, rgba(18, 55, 115, 0.62), rgba(12, 35, 85, 0.72));
-            backdrop-filter: blur(22px);
-            -webkit-backdrop-filter: blur(22px);
-            border: 1px solid rgba(100, 180, 255, 0.3);
-            border-radius: 18px;
-            padding: 1.55rem 1.3rem 1.35rem;
-            text-align: center;
-            box-shadow: 
-                0 16px 40px rgba(0, 0, 0, 0.5),
-                0 0 0 1px rgba(255, 255, 255, 0.06) inset,
-                0 0 30px rgba(50, 130, 255, 0.15);
-            animation: dialogIn 0.38s cubic-bezier(0.16, 1, 0.3, 1);
-            font-family: "Vazirmatn", system-ui, sans-serif;
-        }
+/* ============ TOAST ============ */
+#toast {
+    position:fixed; left:50%; bottom:26px;
+    transform:translateX(-50%) translateY(24px);
+    background:rgba(16,38,80,.92);
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    color:#cfe9ff; padding:.62rem 1.15rem; border-radius:12px;
+    font-size:.79rem; font-weight:600;
+    border:1px solid rgba(100,180,255,.28);
+    box-shadow:0 10px 30px rgba(0,0,0,.45);
+    opacity:0; pointer-events:none;
+    transition: all .32s cubic-bezier(.22,1,.36,1);
+    z-index:60; max-width:88vw; text-align:center;
+}
+#toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
 
-        @keyframes dialogIn {
-            from { 
-                opacity: 0; 
-                transform: scale(0.9) translateY(10px); 
-            }
-            to { 
-                opacity: 1; 
-                transform: scale(1) translateY(0); 
-            }
-        }
+/* ============ UPDATE OVERLAY ============ */
+#update-overlay {
+    display:none; position:fixed; inset:0; z-index:55;
+    background:rgba(6,14,28,.72);
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    align-items:center; justify-content:center; flex-direction:column;
+    gap:.9rem; color:#cfe9ff; font-size:.85rem; font-weight:600;
+    animation: overlayIn .25s ease;
+}
+#update-overlay .ring {
+    width:44px; height:44px; border-radius:50%;
+    border:3px solid rgba(255,255,255,.18);
+    border-top-color:#58a6ff;
+    animation: spin .85s linear infinite;
+}
 
-        .glass-icon {
-            width: 58px;
-            height: 58px;
-            margin: 0 auto 1.1rem;
-            border-radius: 50%;
-            background: rgba(30, 90, 180, 0.38);
-            border: 1px solid rgba(100, 180, 255, 0.32);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 6px 18px rgba(0, 40, 120, 0.3);
-        }
+/* ============ FRAME ============ */
+#frame {
+    display:none; position:fixed; inset:0;
+    width:100vw; height:100vh; border:0;
+    background:#0d1117; z-index:1;
+    opacity:0; transition: opacity .35s ease;
+}
+#frame.visible { opacity:1; }
 
-        .glass-icon svg {
-            width: 26px;
-            height: 26px;
-            stroke: #7dd3fc;
-            stroke-width: 1.8;
-            fill: none;
-        }
-
-        .glass-dialog h2 {
-            font-size: 1.15rem;
-            font-weight: 700;
-            color: #e0f2fe;
-            margin-bottom: 0.55rem;
-            letter-spacing: -0.2px;
-        }
-
-        .glass-dialog .desc {
-            font-size: 0.84rem;
-            color: #bae6fd;
-            line-height: 1.65;
-            margin-bottom: 1.4rem;
-            opacity: 0.95;
-            font-weight: 500;
-        }
-
-        .glass-dialog .desc span {
-            display: block;
-            margin-top: 0.25rem;
-            font-size: 0.78rem;
-            color: #7dd3fc;
-            opacity: 0.85;
-            font-weight: 400;
-        }
-
-        /* دکمه زرد سه‌بعدی */
-        #retryBtn {
-            background: linear-gradient(180deg, #facc15 0%, #eab308 48%, #ca8a04 100%);
-            color: #422006;
-            border: none;
-            padding: 0.78rem 2.1rem;
-            font-size: 0.95rem;
-            font-weight: 700;
-            border-radius: 11px;
-            cursor: pointer;
-            font-family: "Vazirmatn", system-ui, sans-serif;
-            position: relative;
-            box-shadow: 
-                0 5px 0 #a16207,
-                0 7px 16px rgba(0, 0, 0, 0.35),
-                inset 0 1px 0 rgba(255, 255, 255, 0.35);
-            transition: all 0.12s ease;
-            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.25);
-        }
-
-        #retryBtn:hover {
-            transform: translateY(-2px);
-            box-shadow: 
-                0 7px 0 #a16207,
-                0 10px 20px rgba(0, 0, 0, 0.4),
-                inset 0 1px 0 rgba(255, 255, 255, 0.35);
-        }
-
-        #retryBtn:active {
-            transform: translateY(3px);
-            box-shadow: 
-                0 2px 0 #a16207,
-                0 3px 10px rgba(0, 0, 0, 0.3),
-                inset 0 1px 0 rgba(255, 255, 255, 0.2);
-        }
-
-        .glass-footer {
-            margin-top: 1.2rem;
-            font-size: 0.68rem;
-            color: rgba(147, 197, 253, 0.55);
-            font-weight: 400;
-        }
-
-        #error {
-            display: none;
-            position: fixed;
-            inset: 0;
-            padding: 2rem;
-            text-align: center;
-            color: #f85149;
-            line-height: 1.8;
-            background: #0d1117;
-            z-index: 30;
-            align-items: center;
-            justify-content: center;
-            font-family: "Vazirmatn", system-ui, sans-serif;
-        }
-
-        #frame {
-            display: none;
-            position: fixed;
-            inset: 0;
-            width: 100vw;
-            height: 100vh;
-            border: 0;
-            background: #0d1117;
-            z-index: 1;
-        }
-    </style>
+/* روی دستگاه‌های ضعیف انیمیشن‌های تزئینی کمتر شود */
+@media (prefers-reduced-motion: reduce) {
+    * { animation-duration:.001ms !important; transition-duration:.01ms !important; }
+}
+</style>
 </head>
 <body>
 
-    <div id="splash"></div>
-    <div class="spinner" id="spinner"></div>
-    <div id="error"></div>
-
-    <!-- دیالوگ شیشه‌ای کوچک -->
-    <div id="blocked-overlay">
-        <div class="glass-dialog">
-            <div class="glass-icon">
-                <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                </svg>
-            </div>
-            <h2>دسترسی غیرمجاز</h2>
-            <div class="desc">
-                سیستم امنیتی تشخیص داد که اتصال فعلی شما مجاز نیست.
-                <span>لطفاً فیلترشکن را خاموش کنید و دوباره تلاش کنید</span>
-            </div>
-            <button id="retryBtn">تلاش مجدد</button>
-            <div class="glass-footer">در صورت ادامه مشکل، چند دقیقه بعد دوباره امتحان کنید</div>
+<!-- ================= SPLASH ================= -->
+<div id="splash">
+    <div id="splash-bg"></div>
+    <div class="splash-progress">
+        <div class="bar"><i id="loadFill"></i></div>
+        <div class="meta">
+            <span id="loadText">در حال آماده‌سازی…</span>
+            <span id="loadPct">0%</span>
         </div>
     </div>
+</div>
 
-    <iframe id="frame"
-        allow="clipboard-read; clipboard-write; microphone; camera; autoplay"
-        referrerpolicy="no-referrer">
-    </iframe>
+<div class="spinner" id="spinner"></div>
+<div id="error"></div>
 
-    <script>
-        // ============================================================
-        // سیاست دسترسی
-        // ============================================================
-        const ACCESS_POLICY = {
-            ALLOW_IRAN: true,
-            ALLOW_FOREIGN: false,
-            ALLOW_UNKNOWN: true,
-            BLOCK_VPN: true,
-            BLOCK_PROXY: true,
-            BLOCK_TOR: true,
-            BLOCK_HOSTING: true,
-            CACHE_TTL_MS: 2 * 60 * 1000,
-            FORCE_REFRESH: false
+<!-- ================= BLOCKED ================= -->
+<div id="blocked-overlay">
+    <div class="glass-dialog">
+        <div class="glass-icon">
+            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+        </div>
+        <h2>دسترسی غیرمجاز</h2>
+        <div class="desc">
+            سیستم امنیتی تشخیص داد که اتصال فعلی شما مجاز نیست.
+            <span>لطفاً فیلترشکن را خاموش کنید و دوباره تلاش کنید</span>
+        </div>
+        <button id="retryBtn">تلاش مجدد</button>
+        <div class="glass-footer">در صورت ادامه مشکل، چند دقیقه بعد دوباره امتحان کنید</div>
+    </div>
+</div>
+
+<!-- ================= UPDATE ================= -->
+<div id="update-overlay">
+    <div class="ring"></div>
+    <div>در حال اعمال به‌روزرسانی…</div>
+</div>
+
+<div id="toast"></div>
+
+<iframe id="frame"
+    allow="clipboard-read; clipboard-write; microphone; camera; autoplay"
+    referrerpolicy="no-referrer"></iframe>
+
+<script>
+(function () {
+'use strict';
+
+/* ============================================================
+   ۱) تنظیمات کلی
+   ============================================================ */
+const CONFIG = {
+    // چند منبع برای دانلود اپ (اگر اولی فیلتر بود، بعدی امتحان می‌شود)
+    SOURCES: [
+        { url: 'https://raw.githubusercontent.com/TIGER-IR/virax/refs/heads/main/index.html',
+          base: 'https://raw.githubusercontent.com/TIGER-IR/virax/refs/heads/main/' },
+        { url: 'https://cdn.jsdelivr.net/gh/TIGER-IR/virax@main/index.html',
+          base: 'https://cdn.jsdelivr.net/gh/TIGER-IR/virax@main/' },
+        { url: 'https://raw.githack.com/TIGER-IR/virax/main/index.html',
+          base: 'https://raw.githack.com/TIGER-IR/virax/main/' }
+    ],
+
+    SPLASH_IMAGE: 'https://cdn.imgurl.ir/uploads/q712771_IMG_20260910_213129_944.jpg',
+
+    MIN_LOADING_MS:        1100,   // حداقل زمان نمایش اسپلش
+    PRELOAD_TIMEOUT_MS:    14000,  // حداکثر انتظار برای پیش‌بارگذاری
+    IMG_TIMEOUT_MS:        10000,
+    FETCH_TIMEOUT_MS:      12000,
+
+    UPDATE_CHECK_INTERVAL: 60 * 1000,   // هر ۶۰ ثانیه چک آپدیت
+    AUTO_APPLY_UPDATE:     true,        // اعمال خودکار بدون بستن اپ
+
+    STORAGE: {
+        HTML: 'virax_html_v3',
+        HASH: 'virax_hash_v3',
+        BASE: 'virax_base_v3'
+    }
+};
+
+const ACCESS_POLICY = {
+    ALLOW_IRAN: true,
+    ALLOW_FOREIGN: false,
+    ALLOW_UNKNOWN: true,
+    BLOCK_VPN: true,
+    BLOCK_PROXY: true,
+    BLOCK_TOR: true,
+    BLOCK_HOSTING: true,
+    CACHE_TTL_MS: 2 * 60 * 1000,
+    FORCE_REFRESH: false
+};
+
+/* ============================================================
+   ۲) پروفایل‌های گرافیکی
+   ============================================================ */
+const GFX_PROFILES = {
+    ultra: {
+        level: 4, label: 'Ultra',
+        dprCap: 3, blur: 24, backdrop: 22,
+        particles: 80, shadows: 'high',
+        maxTexture: 4096, concurrency: 8,
+        animations: true, softShadows: true
+    },
+    high: {
+        level: 3, label: 'High',
+        dprCap: 2, blur: 16, backdrop: 16,
+        particles: 45, shadows: 'high',
+        maxTexture: 2048, concurrency: 6,
+        animations: true, softShadows: true
+    },
+    medium: {
+        level: 2, label: 'Medium',
+        dprCap: 1.5, blur: 10, backdrop: 10,
+        particles: 22, shadows: 'medium',
+        maxTexture: 1024, concurrency: 5,
+        animations: true, softShadows: true
+    },
+    low: {
+        level: 1, label: 'Low',
+        dprCap: 1, blur: 0, backdrop: 0,
+        particles: 0, shadows: 'low',
+        maxTexture: 512, concurrency: 3,
+        animations: false, softShadows: false
+    }
+};
+
+/* ============================================================
+   ۳) ابزارهای پایه DOM
+   ============================================================ */
+const frame        = document.getElementById('frame');
+const splash       = document.getElementById('splash');
+const splashBg     = document.getElementById('splash-bg');
+const spinner      = document.getElementById('spinner');
+const errBox       = document.getElementById('error');
+const blockedOv    = document.getElementById('blocked-overlay');
+const retryBtn     = document.getElementById('retryBtn');
+const loadFill     = document.getElementById('loadFill');
+const loadText     = document.getElementById('loadText');
+const loadPct      = document.getElementById('loadPct');
+const toastEl      = document.getElementById('toast');
+const updateOv     = document.getElementById('update-overlay');
+
+let finished   = false;
+let bootTime   = Date.now();
+let currentGfx = GFX_PROFILES.high;
+let currentData = null;   // { html, base, hash, source }
+let lastHash   = null;
+let appReady   = false;
+
+/* ============================================================
+   ۴) نوار پیشرفت
+   ============================================================ */
+let progressValue = 0;
+
+function setProgress(p, text) {
+    progressValue = Math.max(progressValue, Math.min(1, p));
+    const pct = Math.round(progressValue * 100);
+    loadFill.style.width = pct + '%';
+    loadPct.textContent  = pct + '%';
+    if (text) loadText.textContent = text;
+}
+
+function hideSplash() {
+    if (finished) return;
+    finished = true;
+    splash.classList.add('hidden');
+    setTimeout(() => { splash.style.display = 'none'; }, 520);
+}
+
+function showToast(msg, ms) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), ms || 2800);
+}
+
+function showError(msg) {
+    splash.style.display = 'none';
+    spinner.classList.remove('show');
+    errBox.style.display = 'flex';
+    errBox.textContent = 'خطا در بارگذاری: ' + msg;
+}
+
+function showBlocked() {
+    spinner.classList.remove('show');
+    blockedOv.style.display = 'flex';
+}
+
+function waitMinLoading() {
+    const el = Date.now() - bootTime;
+    if (el < CONFIG.MIN_LOADING_MS) {
+        return new Promise(r => setTimeout(r, CONFIG.MIN_LOADING_MS - el));
+    }
+    return Promise.resolve();
+}
+
+/* ============================================================
+   ۵) هش ساده و سریع برای تشخیص نسخه
+   ============================================================ */
+function hashString(str) {
+    let h1 = 0x811c9dc5, h2 = 0x1000193;
+    for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 ^= c; h1 = Math.imul(h1, 0x01000193);
+        h2  = Math.imul(h2 ^ c, 0x85ebca6b);
+    }
+    return (h1 >>> 0).toString(36) + '-' + (h2 >>> 0).toString(36) + '-' + str.length.toString(36);
+}
+
+/* ============================================================
+   ۶) موتور گرافیکی خودکار (پنهان و سریع)
+   ============================================================ */
+const GPU_RULES = [
+    [/adreno.*(7\d\d|8\d\d|6[6-9]\d)/i, 3],
+    [/adreno.*6\d\d/i,                  3],
+    [/adreno.*5\d\d/i,                  2],
+    [/adreno.*(4\d\d|3\d\d|2\d\d)/i,    0],
+    [/mali[- ]?g(7[1-9]|8\d|9\d)/i,     3],
+    [/mali[- ]?g(5[1-9]|6\d|7[0-6])/i,  2],
+    [/mali[- ]?(t|4\d\d|3\d\d|2\d\d)/i, 0],
+    [/powervr.*(sgx|g6[0-4]\d)/i,       0],
+    [/powervr/i,                        1],
+    [/apple.*(a1[2-9]|m[1-9])/i,        3],
+    [/apple/i,                          2],
+    [/intel.*(iris|arc|xe)/i,           3],
+    [/intel.*(hd|uhd)\s*(5|6|7)/i,      2],
+    [/intel.*hd\s*(2|3|4)/i,            0],
+    [/(nvidia|geforce|rtx|gtx)/i,       3],
+    [/(amd|radeon|rx\s?\d)/i,           3],
+    [/(swiftshader|llvmpipe|software)/i,0]
+];
+
+function gpuTierFromName(name) {
+    if (!name) return 0;
+    for (const [re, tier] of GPU_RULES) if (re.test(name)) return tier;
+    return 1;
+}
+
+function getGPUInfo() {
+    try {
+        const canvas = document.createElement('canvas');
+        const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+        if (!gl) return { renderer:'', vendor:'', tier:0, maxTexture:0 };
+        const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        const renderer = String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '');
+        const vendor   = String(dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL)   : gl.getParameter(gl.VENDOR)   || '');
+        const maxTexture = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 0;
+        const lose = gl.getExtension('WEBGL_lose_context');
+        if (lose) lose.loseContext();
+        return { renderer, vendor, tier: gpuTierFromName(renderer + ' ' + vendor), maxTexture };
+    } catch (e) {
+        return { renderer:'', vendor:'', tier:0, maxTexture:0 };
+    }
+}
+
+function detectGraphics() {
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || {};
+
+    const cores  = navigator.hardwareConcurrency || 4;
+    const memory = navigator.deviceMemory || 3;      // iOS/Safari پشتیبانی نمی‌کند
+    const dpr    = window.devicePixelRatio || 1;
+    const pixels = (screen.width || 360) * (screen.height || 640) * dpr * dpr;
+
+    const gpu = getGPUInfo();
+
+    const saveData      = !!conn.saveData;
+    const effectiveType = conn.effectiveType || '4g';
+    const reduceMotion  = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // امتیازدهی
+    let score = 0;
+    score += cores  >= 8 ? 4 : cores  >= 6 ? 3 : cores  >= 4 ? 2 : cores  >= 2 ? 1 : 0;
+    score += memory >= 8 ? 4 : memory >= 6 ? 3 : memory >= 4 ? 2 : memory >= 2 ? 1 : 0;
+    score += gpu.tier >= 3 ? 4 : gpu.tier === 2 ? 2 : gpu.tier === 1 ? 1 : 0;
+    score += pixels >= 2073600 ? 2 : pixels >= 1000000 ? 1 : 0;
+    score += gpu.maxTexture >= 8192 ? 2 : gpu.maxTexture >= 4096 ? 1 : 0;
+
+    if (saveData) score -= 4;
+    if (effectiveType === 'slow-2g' || effectiveType === '2g') score -= 3;
+    else if (effectiveType === '3g') score -= 1;
+    if (reduceMotion) score -= 1;
+    score = Math.max(0, score);
+
+    let tierName = 'low';
+    if      (score >= 13) tierName = 'ultra';
+    else if (score >= 9)  tierName = 'high';
+    else if (score >= 5)  tierName = 'medium';
+
+    const profile = Object.assign({}, GFX_PROFILES[tierName], {
+        score,
+        deviceMemory: memory,
+        cores,
+        dpr: Math.min(dpr, GFX_PROFILES[tierName].dprCap),
+        rawDpr: dpr,
+        gpu: gpu.renderer || 'unknown',
+        gpuVendor: gpu.vendor || 'unknown',
+        maxTextureSupported: gpu.maxTexture,
+        saveData,
+        effectiveType,
+        reduceMotion,
+        isMobile: /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent),
+        platform: navigator.platform || '',
+        screenPixels: pixels
+    });
+
+    console.log('[VIRAX-GFX]', tierName, profile);
+    return profile;
+}
+
+/* ============================================================
+   ۷) تزریق پروفایل گرافیکی داخل iframe
+   ============================================================ */
+function buildGraphicsInjection(gfx) {
+    const G = {
+        tier: gfx.label.toLowerCase(),
+        level: gfx.level,
+        score: gfx.score,
+        dpr: gfx.dpr,
+        blur: gfx.blur,
+        backdropBlur: gfx.backdrop,
+        particles: gfx.particles,
+        shadows: gfx.shadows,
+        maxTexture: gfx.maxTexture,
+        animations: gfx.animations,
+        isMobile: gfx.isMobile,
+        cores: gfx.cores,
+        memory: gfx.deviceMemory,
+        gpu: gfx.gpu,
+        reduceMotion: gfx.reduceMotion,
+        saveData: gfx.saveData,
+        connection: gfx.effectiveType
+    };
+
+    const script = '<script>(function(){' +
+        'var G=' + JSON.stringify(G) + ';' +
+        'window.VIRAX_GFX=G;window.VIRAX_GRAPHICS=G;' +
+        'var d=document.documentElement;' +
+        'd.setAttribute("data-gfx",G.tier);' +
+        'd.setAttribute("data-gfx-level",String(G.level));' +
+        'd.style.setProperty("--gfx-blur",G.blur+"px");' +
+        'd.style.setProperty("--gfx-backdrop",G.backdropBlur+"px");' +
+        'd.style.setProperty("--gfx-dpr",String(G.dpr));' +
+        'd.style.setProperty("--gfx-particles",String(G.particles));' +
+        'd.style.setProperty("--gfx-shadow",G.shadows);' +
+        'if(G.reduceMotion||G.saveData){d.setAttribute("data-gfx-frugal","1");}' +
+        '})();<\/script>';
+
+    // استایل‌های امن و سبک — روی دستگاه ضعیف فقط افکت‌های سنگین خاموش می‌شوند
+    const style = '<style id="virax-gfx-style">' +
+        'html[data-gfx="low"] *,html[data-gfx="low"] *::before,html[data-gfx="low"] *::after{' +
+            'backdrop-filter:none !important;-webkit-backdrop-filter:none !important;}' +
+        'html[data-gfx="low"] .glass-dialog,html[data-gfx="low"] [class*="glass"]{' +
+            'background:rgba(14,32,66,.94) !important;}' +
+        'html[data-gfx="medium"] .glass-dialog,html[data-gfx="medium"] [class*="glass"]{' +
+            'backdrop-filter:blur(10px) !important;-webkit-backdrop-filter:blur(10px) !important;}' +
+        'html[data-gfx="ultra"] .glass-dialog,html[data-gfx="ultra"] [class*="glass"]{' +
+            'backdrop-filter:blur(22px) saturate(150%) !important;-webkit-backdrop-filter:blur(22px) saturate(150%) !important;}' +
+        'html[data-gfx-frugal] *{animation-duration:.001ms !important;transition-duration:.05s !important;}' +
+        'img{content-visibility:auto;}' +
+        '</style>';
+
+    return script + style;
+}
+
+/* ============================================================
+   ۸) ساخت سند نهایی داخل iframe
+   ============================================================ */
+function buildSrcdoc(html, base, gfx) {
+    // ۸-۱) base href
+    if (/<base\s/i.test(html)) {
+        html = html.replace(/<base[^>]*>/i, function () {
+            return '<base href="' + base + '">';
+        });
+    } else if (/<head[^>]*>/i.test(html)) {
+        html = html.replace(/<head([^>]*)>/i, function (m, a) {
+            return '<head' + a + '><base href="' + base + '">';
+        });
+    }
+
+    // ۸-۲) viewport در صورت نبود
+    if (!/name=["']viewport["']/i.test(html)) {
+        html = html.replace(/<head([^>]*)>/i, function (m, a) {
+            return '<head' + a + '><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">';
+        });
+    }
+
+    // ۸-۳) همه‌ی تصاویر eager شوند (چون از قبل پیش‌بارگذاری شده‌اند)
+    html = html.replace(/<img([^>]*?)>/gi, function (m, attrs) {
+        const cleaned = attrs
+            .replace(/\s*loading\s*=\s*["'][^"']*["']/gi, '')
+            .replace(/\s*decoding\s*=\s*["'][^"']*["']/gi, '')
+            .replace(/\s*fetchpriority\s*=\s*["'][^"']*["']/gi, '');
+        return '<img' + cleaned + ' loading="eager" decoding="async" fetchpriority="high">';
+    });
+
+    // ۸-۴) preconnect + preload مهم‌ترین تصاویر
+    const urls = extractAssetUrls(html, base);
+    let headExtras = '<link rel="preconnect" href="https://cdn.imgurl.ir" crossorigin>' +
+                     '<link rel="dns-prefetch" href="https://cdn.imgurl.ir">' +
+                     '<link rel="preconnect" href="' + base + '">';
+    urls.slice(0, 14).forEach(function (u) {
+        headExtras += '<link rel="preload" as="image" href="' + u + '" fetchpriority="high">';
+    });
+
+    // ۸-۵) تزریق گرافیک در ابتدای head (قبل از هر اسکریپت اپ)
+    if (/<head[^>]*>/i.test(html)) {
+        html = html.replace(/<head([^>]*)>/i, function (m, a) {
+            return '<head' + a + '>' + buildGraphicsInjection(gfx) + headExtras;
+        });
+    } else if (/<html[^>]*>/i.test(html)) {
+        html = html.replace(/<html([^>]*)>/i, function (m, a) {
+            return '<html' + a + '><head>' + buildGraphicsInjection(gfx) + headExtras + '</head>';
+        });
+    } else {
+        html = buildGraphicsInjection(gfx) + headExtras + html;
+    }
+
+    return html;
+}
+
+/* ============================================================
+   ۹) استخراج آدرس همه‌ی تصاویر
+   ============================================================ */
+function extractAssetUrls(html, base) {
+    const found = new Set();
+    const ext = '(?:png|jpe?g|webp|gif|svg|avif|ico)';
+
+    // مطلق
+    const absRe = new RegExp('https?:\\/\\/[^\\s"\'<>()]+?\\.' + ext + '(?:\\?[^\\s"\'<>()]*)?', 'gi');
+    let m;
+    while ((m = absRe.exec(html)) !== null) found.add(m[0]);
+
+    // protocol-relative
+    const prRe = new RegExp('\\/\\/[^\\s"\'<>()]+?\\.' + ext + '(?:\\?[^\\s"\'<>()]*)?', 'gi');
+    while ((m = prRe.exec(html)) !== null) found.add('https:' + m[0]);
+
+    // نسبی (src/href/url)
+    const relRe = new RegExp('(?:src|href)\\s*=\\s*["\'](?!https?:|\\/\\/|data:|#|\\$)([^"\']+\\.' + ext + ')', 'gi');
+    while ((m = relRe.exec(html)) !== null) {
+        try { found.add(new URL(m[1], base).href); } catch (e) {}
+    }
+    const cssRe = new RegExp('url\\(\\s*["\']?(?!data:|https?:|\\/\\/)([^"\')]+\\.' + ext + ')["\']?\\s*\\)', 'gi');
+    while ((m = cssRe.exec(html)) !== null) {
+        try { found.add(new URL(m[1], base).href); } catch (e) {}
+    }
+
+    // تصاویر SVG درون‌خطی و data-uri را رد کن
+    return Array.from(found).filter(u => !u.startsWith('data:'));
+}
+
+/* ============================================================
+   ۱۰) پیش‌بارگذاری کامل و مخفی تصاویر
+   ============================================================ */
+function loadOneImage(url) {
+    return new Promise(function (resolve) {
+        let done = false;
+        const finish = function () { if (!done) { done = true; resolve(); } };
+
+        const img = new Image();
+        img.decoding = 'async';
+        img.loading  = 'eager';
+        img.onload   = function () {
+            if (img.decode) img.decode().then(finish, finish);
+            else finish();
         };
+        img.onerror  = finish;
 
-        const MIN_LOADING_TIME = 1350;
+        const t = setTimeout(finish, CONFIG.IMG_TIMEOUT_MS);
+        img.onload = function () { clearTimeout(t); if (img.decode) img.decode().then(finish, finish); else finish(); };
 
-        const URL_SRC = 'https://raw.githubusercontent.com/TIGER-IR/virax/refs/heads/main/index.html';
-        const BASE    = 'https://raw.githubusercontent.com/TIGER-IR/virax/refs/heads/main/';
+        try { img.src = url; } catch (e) { finish(); }
+    });
+}
 
-        const frame   = document.getElementById('frame');
-        const splash  = document.getElementById('splash');
-        const spinner = document.getElementById('spinner');
-        const errBox  = document.getElementById('error');
-        const blockedOverlay = document.getElementById('blocked-overlay');
-        const retryBtn = document.getElementById('retryBtn');
+async function preloadImages(urls, onProgress, concurrency) {
+    const total = urls.length;
+    if (!total) { onProgress(1); return { ok: 0, total: 0 }; }
 
-        let finished = false;
-        const startTime = Date.now();
+    let index = 0;
+    let done  = 0;
+    const conc = Math.max(1, Math.min(concurrency || 6, total));
 
-        function hideLoading() {
-            if (finished) return;
-            finished = true;
-            splash.classList.add('hidden');
-            spinner.classList.add('hidden');
-            setTimeout(() => {
-                splash.style.display = 'none';
-                spinner.style.display = 'none';
-            }, 450);
+    async function worker() {
+        while (index < total) {
+            const u = urls[index++];
+            await loadOneImage(u);
+            done++;
+            onProgress(done / total);
         }
+    }
 
-        function showError(msg) {
-            if (finished) return;
-            splash.style.display = 'none';
-            spinner.style.display = 'none';
-            errBox.style.display = 'flex';
-            errBox.textContent = 'خطا در بارگذاری: ' + msg;
-        }
+    const runners = [];
+    for (let i = 0; i < conc; i++) runners.push(worker());
 
-        function showBlocked() {
-            if (finished) return;
-            finished = true;
-            spinner.classList.add('hidden');
-            blockedOverlay.style.display = 'flex';
-        }
+    // سقف زمانی کلی
+    await Promise.race([
+        Promise.all(runners),
+        new Promise(r => setTimeout(r, CONFIG.PRELOAD_TIMEOUT_MS))
+    ]);
 
-        async function waitForMinLoading() {
-            const elapsed = Date.now() - startTime;
-            if (elapsed < MIN_LOADING_TIME) {
-                await new Promise(r => setTimeout(r, MIN_LOADING_TIME - elapsed));
-            }
-        }
+    return { ok: done, total };
+}
 
-        // ============================================================
-        // سیستم تشخیص IP
-        // ============================================================
-        const IP_CACHE_KEY = 'virax_ip_v6';
+/* ============================================================
+   ۱۱) دانلود HTML اپ با چند منبع پشتیبان
+   ============================================================ */
+async function fetchAppHtml() {
+    const errors = [];
 
-        function getCachedResult() {
-            if (ACCESS_POLICY.FORCE_REFRESH) return null;
-            try {
-                const raw = sessionStorage.getItem(IP_CACHE_KEY);
-                if (!raw) return null;
-                const data = JSON.parse(raw);
-                if (Date.now() - data.ts > ACCESS_POLICY.CACHE_TTL_MS) {
-                    sessionStorage.removeItem(IP_CACHE_KEY);
-                    return null;
-                }
-                return data.result;
-            } catch (e) {
-                return null;
-            }
-        }
+    for (const src of CONFIG.SOURCES) {
+        try {
+            const bust = (src.url.indexOf('?') >= 0 ? '&' : '?') + '_v=' + Date.now();
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), CONFIG.FETCH_TIMEOUT_MS);
 
-        function setCachedResult(result) {
-            try {
-                sessionStorage.setItem(IP_CACHE_KEY, JSON.stringify({
-                    ts: Date.now(),
-                    result
-                }));
-            } catch (e) {}
-        }
-
-        function clearIPCache() {
-            try { sessionStorage.removeItem(IP_CACHE_KEY); } catch (e) {}
-        }
-
-        function fetchWithTimeout(url, timeout = 4800) {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), timeout);
-            return fetch(url, {
-                method: 'GET',
-                cache: 'no-store',
-                signal: controller.signal,
-                headers: { 'Accept': 'application/json' }
-            }).finally(() => clearTimeout(timer));
-        }
-
-        async function providerIpWhoIs() {
-            const res = await fetchWithTimeout('https://ipwho.is/');
-            if (!res.ok) throw new Error('ipwho.is HTTP ' + res.status);
-            const data = await res.json();
-            if (!data.success) throw new Error('ipwho.is failed');
-
-            return {
-                ip: data.ip,
-                country: data.country,
-                countryCode: data.country_code,
-                region: data.region,
-                city: data.city,
-                isp: data.connection?.isp || null,
-                org: data.connection?.org || null,
-                asn: data.connection?.asn || null,
-                isVpn: !!(data.security?.is_vpn),
-                isProxy: !!(data.security?.is_proxy),
-                isTor: !!(data.security?.is_tor),
-                isHosting: !!(data.security?.is_datacenter),
-                source: 'ipwho.is'
-            };
-        }
-
-        async function providerGeoJS() {
-            const res = await fetchWithTimeout('https://get.geojs.io/v1/ip/geo.json');
-            if (!res.ok) throw new Error('geojs HTTP ' + res.status);
-            const data = await res.json();
-
-            return {
-                ip: data.ip,
-                country: data.country,
-                countryCode: data.country_code,
-                region: data.region,
-                city: data.city,
-                isp: data.organization_name || null,
-                org: data.organization_name || null,
-                asn: data.asn || null,
-                isVpn: false,
-                isProxy: false,
-                isTor: false,
-                isHosting: false,
-                source: 'geojs.io'
-            };
-        }
-
-        async function providerIpSb() {
-            const res = await fetchWithTimeout('https://api.ip.sb/geoip');
-            if (!res.ok) throw new Error('ip.sb HTTP ' + res.status);
-            const data = await res.json();
-
-            return {
-                ip: data.ip,
-                country: data.country,
-                countryCode: data.country_code,
-                region: data.region,
-                city: data.city,
-                isp: data.isp || data.organization || null,
-                org: data.organization || null,
-                asn: data.asn || null,
-                isVpn: false,
-                isProxy: false,
-                isTor: false,
-                isHosting: false,
-                source: 'ip.sb'
-            };
-        }
-
-        async function getIPInfo() {
-            const providers = [providerIpWhoIs, providerGeoJS, providerIpSb];
-            let lastError = null;
-
-            for (const fn of providers) {
-                try {
-                    const result = await fn();
-                    console.log('IP Provider OK:', result.source, result.countryCode);
-                    return result;
-                } catch (err) {
-                    lastError = err;
-                    console.warn('Provider failed:', err.message);
-                }
-            }
-            throw lastError || new Error('All providers failed');
-        }
-
-        function classifyConnection(info) {
-            if (!info || !info.countryCode) return 'UNKNOWN';
-
-            if (info.isVpn) return 'VPN_DETECTED';
-            if (info.isProxy) return 'PROXY_DETECTED';
-            if (info.isTor) return 'TOR_DETECTED';
-            if (info.isHosting) return 'HOSTING_DETECTED';
-
-            const text = ((info.org || '') + ' ' + (info.isp || '')).toLowerCase();
-            const badKeywords = [
-                'vpn', 'proxy', 'tor', 'hosting', 'datacenter', 'digitalocean',
-                'linode', 'vultr', 'hetzner', 'ovh', 'm247', 'cloudflare',
-                'amazon', 'aws', 'google cloud', 'microsoft', 'azure',
-                'contabo', 'nord', 'express', 'surfshark', 'mullvad', 'proton'
-            ];
-            if (badKeywords.some(k => text.includes(k))) {
-                return 'HOSTING_DETECTED';
-            }
-
-            const code = (info.countryCode || '').toUpperCase();
-            if (code === 'IR') return 'NORMAL_IRAN';
-            return 'FOREIGN_IP';
-        }
-
-        function checkAccessPolicy(status) {
-            switch (status) {
-                case 'NORMAL_IRAN':      return ACCESS_POLICY.ALLOW_IRAN;
-                case 'FOREIGN_IP':       return ACCESS_POLICY.ALLOW_FOREIGN;
-                case 'VPN_DETECTED':     return !ACCESS_POLICY.BLOCK_VPN;
-                case 'PROXY_DETECTED':   return !ACCESS_POLICY.BLOCK_PROXY;
-                case 'TOR_DETECTED':     return !ACCESS_POLICY.BLOCK_TOR;
-                case 'HOSTING_DETECTED': return !ACCESS_POLICY.BLOCK_HOSTING;
-                case 'UNKNOWN':          return ACCESS_POLICY.ALLOW_UNKNOWN;
-                default:                 return false;
-            }
-        }
-
-        // ============================================================
-        // لود برنامه اصلی + فناوری پیش‌بارگذاری تصاویر
-        // ============================================================
-        function loadMainApp() {
-            finished = false;
-
-            fetch(URL_SRC, {
+            const res = await fetch(src.url + bust, {
                 cache: 'no-store',
                 credentials: 'omit',
-                redirect: 'follow'
-            })
-            .then(res => {
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                return res.text();
-            })
-            .then(html => {
-                // تزریق base
-                if (!/<base\s/i.test(html)) {
-                    html = html.replace(
-                        /<head([^>]*)>/i,
-                        '<head$1><base href="' + BASE + '">'
-                    );
-                }
+                redirect: 'follow',
+                signal: ctrl.signal,
+                headers: { 'Accept': 'text/html,*/*' }
+            });
+            clearTimeout(timer);
 
-                // تزریق viewport
-                if (!/name=["']viewport["']/i.test(html)) {
-                    html = html.replace(
-                        /<head([^>]*)>/i,
-                        '<head$1><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">'
-                    );
-                }
+            if (!res.ok) throw new Error('HTTP ' + res.status);
 
-                // ========== فناوری ضد لودینگ تصاویر ==========
-                // ۱. همه تصاویر را eager + sync کن
-                html = html.replace(
-                    /<img([^>]*?)>/gi,
-                    (match, attrs) => {
-                        let newAttrs = attrs
-                            .replace(/\s*loading\s*=\s*["'][^"']*["']/gi, '')
-                            .replace(/\s*decoding\s*=\s*["'][^"']*["']/gi, '');
-                        return `<img${newAttrs} loading="eager" decoding="sync" fetchpriority="high">`;
-                    }
-                );
+            const html = await res.text();
+            if (!html || html.length < 200) throw new Error('پاسخ خالی');
 
-                // ۲. اضافه کردن preconnect و preload قوی‌تر
-                html = html.replace(
-                    /<head([^>]*)>/i,
-                    `<head$1>
-                    <link rel="preconnect" href="https://cdn.imgurl.ir" crossorigin>
-                    <link rel="dns-prefetch" href="https://cdn.imgurl.ir">
-                    <link rel="preconnect" href="${BASE}">`
-                );
-
-                // ۳. پیدا کردن تمام URL تصاویر و preload کردن آن‌ها
-                const imgUrls = [];
-                const imgRegex = /(?:src|href)=["'](https:\/\/cdn\.imgurl\.ir\/[^"']+\.(?:png|jpg|jpeg|webp|gif))["']/gi;
-                let m;
-                while ((m = imgRegex.exec(html)) !== null) {
-                    if (!imgUrls.includes(m[1])) imgUrls.push(m[1]);
-                }
-
-                // حداکثر ۱۲ تصویر مهم را preload کن
-                let preloadTags = '';
-                imgUrls.slice(0, 12).forEach(url => {
-                    preloadTags += `<link rel="preload" as="image" href="${url}" fetchpriority="high">\n`;
-                });
-
-                html = html.replace(
-                    /<head([^>]*)>/i,
-                    `<head$1>${preloadTags}`
-                );
-
-                frame.srcdoc = html;
-
-                frame.addEventListener('load', () => {
-                    frame.style.display = 'block';
-                    setTimeout(hideLoading, 260);
-                }, { once: true });
-
-                setTimeout(() => {
-                    if (frame.style.display !== 'block') {
-                        frame.style.display = 'block';
-                        hideLoading();
-                    }
-                }, 10000);
-            })
-            .catch(err => showError(err.message));
+            return {
+                html,
+                base: src.base,
+                source: src.url,
+                hash: hashString(html)
+            };
+        } catch (e) {
+            errors.push(src.url + ' → ' + (e.message || e));
+            console.warn('[VIRAX] منبع ناموفق:', src.url, e);
         }
+    }
 
-        // ============================================================
-        // شروع
-        // ============================================================
-        async function start() {
-            let info = getCachedResult();
+    throw new Error('هیچ منبعی در دسترس نبود: ' + errors.join(' | '));
+}
 
-            if (!info) {
-                try {
-                    info = await getIPInfo();
-                    setCachedResult(info);
-                } catch (err) {
-                    console.warn('IP detection failed:', err);
-                    info = null;
-                }
-            }
+/* ============================================================
+   ۱۲) کش محلی HTML (برای بوت فوری در اجرای بعدی)
+   ============================================================ */
+function saveCache(data) {
+    try {
+        localStorage.setItem(CONFIG.STORAGE.HTML, data.html);
+        localStorage.setItem(CONFIG.STORAGE.HASH, data.hash);
+        localStorage.setItem(CONFIG.STORAGE.BASE, data.base);
+    } catch (e) {
+        // اگر حافظه پر بود، پاکسازی و تلاش دوباره
+        try {
+            localStorage.removeItem(CONFIG.STORAGE.HTML);
+            localStorage.setItem(CONFIG.STORAGE.HTML, data.html);
+            localStorage.setItem(CONFIG.STORAGE.HASH, data.hash);
+            localStorage.setItem(CONFIG.STORAGE.BASE, data.base);
+        } catch (e2) {}
+    }
+}
 
-            const status = classifyConnection(info);
-            const allowed = checkAccessPolicy(status);
-
-            console.log('وضعیت:', status, '| مجاز:', allowed, info);
-
-            await waitForMinLoading();
-
-            if (allowed) {
-                loadMainApp();
-            } else {
-                showBlocked();
-            }
+function loadCache() {
+    try {
+        const html = localStorage.getItem(CONFIG.STORAGE.HTML);
+        const hash = localStorage.getItem(CONFIG.STORAGE.HASH);
+        const base = localStorage.getItem(CONFIG.STORAGE.BASE) || CONFIG.SOURCES[0].base;
+        if (html && hash && html.length > 200) {
+            return { html, hash, base, source: 'cache' };
         }
+    } catch (e) {}
+    return null;
+}
 
-        retryBtn.addEventListener('click', () => {
-            clearIPCache();
-            blockedOverlay.style.display = 'none';
-            splash.style.display = 'flex';
-            spinner.style.display = 'block';
-            splash.classList.remove('hidden');
-            spinner.classList.remove('hidden');
-            finished = false;
-            start();
+/* ============================================================
+   ۱۳) سیستم تشخیص IP و امنیت (با Race سریع)
+   ============================================================ */
+const IP_CACHE_KEY = 'virax_ip_v6';
+
+function getCachedIP() {
+    if (ACCESS_POLICY.FORCE_REFRESH) return null;
+    try {
+        const raw = sessionStorage.getItem(IP_CACHE_KEY);
+        if (!raw) return null;
+        const d = JSON.parse(raw);
+        if (Date.now() - d.ts > ACCESS_POLICY.CACHE_TTL_MS) {
+            sessionStorage.removeItem(IP_CACHE_KEY);
+            return null;
+        }
+        return d.result;
+    } catch (e) { return null; }
+}
+
+function setCachedIP(r) {
+    try { sessionStorage.setItem(IP_CACHE_KEY, JSON.stringify({ ts: Date.now(), result: r })); } catch (e) {}
+}
+
+function clearIPCache() {
+    try { sessionStorage.removeItem(IP_CACHE_KEY); } catch (e) {}
+}
+
+function fetchWithTimeout(url, timeout) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), timeout || 4800);
+    return fetch(url, {
+        method: 'GET',
+        cache: 'no-store',
+        signal: ctrl.signal,
+        headers: { 'Accept': 'application/json' }
+    }).finally(() => clearTimeout(t));
+}
+
+async function providerIpWhoIs() {
+    const res = await fetchWithTimeout('https://ipwho.is/');
+    if (!res.ok) throw new Error('ipwho HTTP ' + res.status);
+    const d = await res.json();
+    if (!d.success) throw new Error('ipwho failed');
+    return {
+        ip: d.ip, country: d.country, countryCode: d.country_code,
+        region: d.region, city: d.city,
+        isp: d.connection && d.connection.isp, org: d.connection && d.connection.org,
+        asn: d.connection && d.connection.asn,
+        isVpn: !!(d.security && d.security.is_vpn),
+        isProxy: !!(d.security && d.security.is_proxy),
+        isTor: !!(d.security && d.security.is_tor),
+        isHosting: !!(d.security && d.security.is_datacenter),
+        source: 'ipwho.is'
+    };
+}
+
+async function providerGeoJS() {
+    const res = await fetchWithTimeout('https://get.geojs.io/v1/ip/geo.json');
+    if (!res.ok) throw new Error('geojs HTTP ' + res.status);
+    const d = await res.json();
+    return {
+        ip: d.ip, country: d.country, countryCode: d.country_code,
+        region: d.region, city: d.city,
+        isp: d.organization_name, org: d.organization_name, asn: d.asn,
+        isVpn: false, isProxy: false, isTor: false, isHosting: false,
+        source: 'geojs.io'
+    };
+}
+
+async function providerIpSb() {
+    const res = await fetchWithTimeout('https://api.ip.sb/geoip');
+    if (!res.ok) throw new Error('ipsb HTTP ' + res.status);
+    const d = await res.json();
+    return {
+        ip: d.ip, country: d.country, countryCode: d.country_code,
+        region: d.region, city: d.city,
+        isp: d.isp || d.organization, org: d.organization, asn: d.asn,
+        isVpn: false, isProxy: false, isTor: false, isHosting: false,
+        source: 'ip.sb'
+    };
+}
+
+// هر سه پراوایدر همزمان — اولین پاسخ موفق برنده است
+function getIPInfo() {
+    return new Promise(function (resolve, reject) {
+        const providers = [providerIpWhoIs, providerGeoJS, providerIpSb];
+        let settled = false, fails = 0;
+
+        providers.forEach(function (fn) {
+            fn().then(function (r) {
+                if (settled) return;
+                settled = true;
+                console.log('[VIRAX-IP]', r.source, r.countryCode);
+                resolve(r);
+            }).catch(function () {
+                fails++;
+                if (fails === providers.length && !settled) {
+                    settled = true;
+                    reject(new Error('all providers failed'));
+                }
+            });
         });
 
-        start();
-    </script>
+        setTimeout(function () {
+            if (!settled) { settled = true; reject(new Error('ip timeout')); }
+        }, 6000);
+    });
+}
+
+function classifyConnection(info) {
+    if (!info || !info.countryCode) return 'UNKNOWN';
+    if (info.isVpn)     return 'VPN_DETECTED';
+    if (info.isProxy)   return 'PROXY_DETECTED';
+    if (info.isTor)     return 'TOR_DETECTED';
+    if (info.isHosting) return 'HOSTING_DETECTED';
+
+    const text = ((info.org || '') + ' ' + (info.isp || '')).toLowerCase();
+    const bad = ['vpn','proxy','tor','hosting','datacenter','digitalocean','linode',
+                 'vultr','hetzner','ovh','m247','cloudflare','amazon','aws',
+                 'google cloud','microsoft','azure','contabo','nord','express',
+                 'surfshark','mullvad','proton'];
+    if (bad.some(k => text.indexOf(k) >= 0)) return 'HOSTING_DETECTED';
+
+    const code = (info.countryCode || '').toUpperCase();
+    return code === 'IR' ? 'NORMAL_IRAN' : 'FOREIGN_IP';
+}
+
+function checkAccessPolicy(status) {
+    switch (status) {
+        case 'NORMAL_IRAN':      return ACCESS_POLICY.ALLOW_IRAN;
+        case 'FOREIGN_IP':       return ACCESS_POLICY.ALLOW_FOREIGN;
+        case 'VPN_DETECTED':     return !ACCESS_POLICY.BLOCK_VPN;
+        case 'PROXY_DETECTED':   return !ACCESS_POLICY.BLOCK_PROXY;
+        case 'TOR_DETECTED':     return !ACCESS_POLICY.BLOCK_TOR;
+        case 'HOSTING_DETECTED': return !ACCESS_POLICY.BLOCK_HOSTING;
+        case 'UNKNOWN':          return ACCESS_POLICY.ALLOW_UNKNOWN;
+        default:                 return false;
+    }
+}
+
+async function securityCheck() {
+    let info = getCachedIP();
+    if (!info) {
+        try { info = await getIPInfo(); setCachedIP(info); }
+        catch (e) { console.warn('[VIRAX] IP detect failed:', e.message); info = null; }
+    }
+    const status = classifyConnection(info);
+    const allowed = checkAccessPolicy(status);
+    console.log('[VIRAX-SEC]', status, '| allowed:', allowed);
+    return { info, status, allowed };
+}
+
+/* ============================================================
+   ۱۴) رندر اپ داخل iframe
+   ============================================================ */
+function renderApp(data, gfx, opts) {
+    opts = opts || {};
+    const srcdoc = buildSrcdoc(data.html, data.base, gfx);
+
+    frame.classList.remove('visible');
+    frame.style.display = 'block';
+
+    let done = false;
+    const show = function () {
+        if (done) return;
+        done = true;
+        frame.classList.add('visible');
+        spinner.classList.remove('show');
+        appReady = true;
+        hideSplash();
+        if (opts.toast) showToast(opts.toast);
+    };
+
+    frame.addEventListener('load', function () { setTimeout(show, 180); }, { once: true });
+    setTimeout(show, 9000); // فالبک
+
+    frame.srcdoc = srcdoc;
+}
+
+/* ============================================================
+   ۱۵) سیستم آپدیت هوشمند (بدون بستن اپ)
+   ============================================================ */
+let updateBusy = false;
+
+async function checkForUpdate() {
+    if (updateBusy) return;
+    updateBusy = true;
+    try {
+        const fresh = await fetchAppHtml();
+
+        // اگر با نسخه‌ی کش‌شده فرقی نداشت → کاری نکن
+        if (fresh.hash === lastHash) return;
+
+        console.log('[VIRAX-UPDATE] نسخه جدید:', fresh.hash);
+        lastHash = fresh.hash;
+        saveCache(fresh);
+
+        if (!CONFIG.AUTO_APPLY_UPDATE) {
+            showToast('نسخه جدید موجود است — برای اعمال، دکمه را بزنید', 4000);
+            return;
+        }
+
+        // اعمال خودکار بدون بستن اپ
+        updateOv.style.display = 'flex';
+
+        // پیش‌بارگذاری تصاویر نسخه‌ی جدید قبل از سوییچ
+        const newUrls = extractAssetUrls(fresh.html, fresh.base);
+        await Promise.race([
+            preloadImages(newUrls, function () {}, currentGfx.concurrency),
+            new Promise(r => setTimeout(r, 8000))
+        ]);
+
+        currentData = fresh;
+        renderApp(fresh, currentGfx, { toast: 'نسخه جدید اعمال شد ✓' });
+
+        setTimeout(function () { updateOv.style.display = 'none'; }, 1400);
+    } catch (e) {
+        console.warn('[VIRAX-UPDATE] بررسی ناموفق:', e.message);
+    } finally {
+        updateBusy = false;
+    }
+}
+
+function startUpdateWatcher() {
+    // هر ۶۰ ثانیه
+    setInterval(checkForUpdate, CONFIG.UPDATE_CHECK_INTERVAL);
+
+    // وقتی کاربر برمی‌گردد به اپ
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') checkForUpdate();
+    });
+
+    // وقتی اینترنت وصل شد
+    window.addEventListener('online', function () {
+        setTimeout(checkForUpdate, 1200);
+    });
+}
+
+/* ============================================================
+   ۱۶) جریان اصلی بوت
+   ============================================================ */
+async function start() {
+    bootTime = Date.now();
+    finished = false;
+    appReady = false;
+    progressValue = 0;
+    setProgress(0.02, 'در حال آماده‌سازی…');
+
+    // ۱۶-۱) تصویر اسپلش را سریع بگیر
+    loadOneImage(CONFIG.SPLASH_IMAGE).then(function () {
+        splashBg.classList.add('ready');
+    });
+
+    // ۱۶-۲) تشخیص گرافیک (خیلی سریع، مخفی)
+    currentGfx = detectGraphics();
+    setProgress(0.10, 'تنظیم گرافیک: ' + currentGfx.label);
+
+    // ۱۶-۳) امنیت + HTML را موازی اجرا کن
+    const secPromise  = securityCheck();
+    const cachedData  = loadCache();
+
+    let data = cachedData;
+
+    if (!data) {
+        // اجرای اول: باید منتظر دانلود بمانیم
+        setProgress(0.16, 'اتصال به سرور…');
+        try {
+            data = await fetchAppHtml();
+            saveCache(data);
+        } catch (e) {
+            showError(e.message);
+            return;
+        }
+    } else {
+        // از کش بوت شد — فرش را در پس‌زمینه بگیر
+        lastHash = data.hash;
+        setProgress(0.18, 'بارگذاری سریع…');
+    }
+
+    currentData = data;
+    lastHash = data.hash;
+
+    // ۱۶-۴) پیش‌بارگذاری کامل همه‌ی تصاویر (مخفی)
+    const urls = extractAssetUrls(data.html, data.base);
+    console.log('[VIRAX] تعداد دارایی‌ها برای پیش‌بارگذاری:', urls.length);
+
+    const preloadPromise = preloadImages(
+        urls,
+        function (r) {
+            setProgress(0.24 + r * 0.66, 'بارگذاری تصاویر… ' + Math.round(r * 100) + '%');
+        },
+        currentGfx.concurrency
+    );
+
+    // ۱۶-۵) نتیجه‌ی امنیت
+    const sec = await secPromise;
+
+    // ۱۶-۶) منتظر پیش‌بارگذاری
+    await preloadPromise;
+
+    await waitMinLoading();
+
+    setProgress(0.95, 'آماده‌سازی نهایی…');
+
+    if (!sec.allowed) {
+        showBlocked();
+        hideSplash();
+        startUpdateWatcher();
+        return;
+    }
+
+    setProgress(1, 'آماده است');
+    spinner.classList.add('show');
+    renderApp(data, currentGfx);
+
+    // ۱۶-۷) شروع سیستم آپدیت خودکار
+    setTimeout(function () {
+        checkForUpdate();
+        startUpdateWatcher();
+    }, 4000);
+}
+
+/* ============================================================
+   ۱۷) تلاش مجدد
+   ============================================================ */
+retryBtn.addEventListener('click', function () {
+    clearIPCache();
+    blockedOv.style.display = 'none';
+
+    // فقط امنیت را دوباره چک کن، بقیه چیزها از قبل پیش‌بارگذاری شده‌اند
+    securityCheck().then(function (sec) {
+        if (sec.allowed) {
+            setProgress(1, 'آماده است');
+            spinner.classList.add('show');
+            if (currentData) {
+                renderApp(currentData, currentGfx, { toast: 'خوش آمدید' });
+            } else {
+                location.reload();
+            }
+        } else {
+            showBlocked();
+        }
+    });
+});
+
+/* ============================================================
+   ۱۸) اجرا
+   ============================================================ */
+start();
+
+// در دسترس قرار دادن برای دیباگ
+window.VIRAX = {
+    get gfx()  { return currentGfx; },
+    get data() { return currentData ? { hash: currentData.hash, base: currentData.base, source: currentData.source } : null; },
+    checkUpdate: checkForUpdate,
+    redetect: function () { currentGfx = detectGraphics(); return currentGfx; }
+};
+
+})();
+</script>
 </body>
 </html>
